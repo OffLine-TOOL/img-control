@@ -1,0 +1,1141 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>أداة التحكم بالصور</title>
+<style>
+  :root{
+    --paper:#f6f3ec;
+    --ink:#2b2620;
+    --ink-soft:#6b6357;
+    --line:#dcd5c6;
+    --accent:#b5572b;
+    --accent-deep:#8c4220;
+    --card:#fffdf8;
+    --good:#3f6b4f;
+    --bad:#a8412e;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;}
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:"Tahoma","Segoe UI",sans-serif;
+    min-height:100vh;
+    padding:32px 16px 80px;
+  }
+  .wrap{max-width:880px;margin:0 auto;}
+
+  header{margin-bottom:28px;text-align:center;}
+  .eyebrow{
+    font-size:13px;letter-spacing:.04em;color:var(--accent-deep);
+    font-weight:700;margin-bottom:6px;
+  }
+  h1{
+    font-family:Georgia,"Times New Roman",serif;
+    font-size:clamp(28px,5vw,40px);
+    margin:0 auto 8px;
+    font-weight:700;
+    color:#8c4220;
+    text-align:center;
+  }
+  .sub{color:var(--ink-soft);font-size:15px;line-height:1.6;max-width:560px;margin:0 auto;}
+
+  .panel{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:22px;
+    margin-bottom:20px;
+    box-shadow:0 1px 0 rgba(0,0,0,.02);
+  }
+  .panel h2{
+    font-size:15px;margin:0 0 14px;color:var(--ink);
+    display:flex;align-items:center;gap:8px;
+  }
+  .panel h2 .tag{
+    font-size:11px;background:var(--accent);color:#fff;
+    border-radius:999px;padding:2px 9px;font-weight:700;
+  }
+
+  /* drop zone */
+  .drop{
+    border:2px dashed var(--line);
+    border-radius:12px;
+    padding:34px 16px;
+    text-align:center;
+    cursor:pointer;
+    transition:border-color .15s,background .15s;
+    color:var(--ink-soft);
+  }
+  .drop:hover,.drop.over{border-color:var(--accent);background:#fbf0e8;}
+  .drop strong{color:var(--ink);}
+  .drop input{display:none;}
+
+  /* controls */
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+  @media (max-width:560px){.grid{grid-template-columns:1fr;}}
+  label.field{display:block;font-size:13px;color:var(--ink-soft);margin-bottom:6px;font-weight:600;}
+  .row{display:flex;align-items:center;gap:10px;}
+  input[type="range"]{flex:1;accent-color:var(--accent);}
+  input[type="number"]{
+    width:64px;border:1px solid var(--line);border-radius:8px;
+    padding:6px 8px;font-size:14px;text-align:center;background:#fff;color:var(--ink);
+  }
+  input[type="color"]{
+    width:42px;height:32px;border:1px solid var(--line);border-radius:8px;padding:2px;background:#fff;cursor:pointer;
+  }
+  select{
+    border:1px solid var(--line);border-radius:8px;padding:7px 10px;
+    background:#fff;color:var(--ink);font-size:14px;width:100%;
+  }
+  .unit{font-size:13px;color:var(--ink-soft);min-width:24px;}
+
+  /* file list */
+  .files{display:flex;flex-direction:column;gap:0;margin-top:16px;}
+  .file-row{
+    display:flex;align-items:center;gap:12px;
+    padding:10px 0;border-bottom:1px solid var(--line);
+    font-size:13px;
+  }
+  .file-row:last-child{border-bottom:none;}
+  .file-row img{
+    width:46px;height:46px;object-fit:cover;border-radius:8px;border:1px solid var(--line);background:#fff;
+  }
+  .file-row .name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink);}
+  .file-row .meta{color:var(--ink-soft);font-size:12px;white-space:nowrap;}
+  .file-row .status{font-size:12px;font-weight:700;white-space:nowrap;}
+  .status.queued{color:var(--ink-soft);}
+  .status.done{color:var(--good);}
+  .status.error{color:var(--bad);}
+  .remove-btn{
+    background:none;border:none;color:var(--ink-soft);cursor:pointer;font-size:16px;line-height:1;padding:4px;
+  }
+  .remove-btn:hover{color:var(--bad);}
+
+  .empty-note{color:var(--ink-soft);font-size:13px;text-align:center;padding:10px 0;}
+
+  /* actions */
+  .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px;justify-content:center;}
+  .status-line{text-align:center;}
+  button.btn{
+    border:none;border-radius:10px;padding:11px 20px;font-size:14px;font-weight:700;
+    cursor:pointer;transition:transform .08s,opacity .15s;
+  }
+  button.btn:active{transform:scale(.97);}
+  button.btn:disabled{opacity:.45;cursor:not-allowed;}
+  .btn-primary{background:var(--accent);color:#fff;}
+  .btn-primary:hover:not(:disabled){background:var(--accent-deep);}
+  .btn-ghost{background:transparent;color:var(--ink-soft);border:1px solid var(--line);}
+  .btn-ghost:hover:not(:disabled){border-color:var(--ink-soft);color:var(--ink);}
+  .btn-zip{background:var(--ink);color:#fff;}
+  .btn-zip:hover:not(:disabled){background:#1b1712;}
+  .btn-pdf{background:#a8412e;color:#fff;}
+  .btn-pdf:hover:not(:disabled){background:#8c3525;}
+
+  .status-line{font-size:13px;color:var(--ink-soft);margin-top:12px;min-height:18px;}
+
+  footer{text-align:center;color:var(--ink-soft);font-size:12px;margin-top:30px;}
+</style>
+</head>
+<body>
+<style>
+.post-title, .entry-title, h3.post-title, .post-header { display: none !important; }
+</style>
+<div class="wrap">
+
+  <header>
+    <h1>أداة التحكم بالصور</h1>
+    <p class="sub">أضف هوامش للصور وقم بعمل استدارة للصور بيضاوي أو دائري وقم بتغيير حجم الصور.</p>
+  </header>
+
+  <!-- رفع الصور -->
+  <div class="panel">
+    <h2><span class="tag">١</span> أضف الصور</h2>
+    <div class="drop" id="drop">
+      <strong>اسحب الصور هنا</strong> أو اضغط للاختيار
+      <div style="margin-top:6px;font-size:12px;font-weight:700;">
+        <span style="color:#a8412e;">JPG</span> ·
+        <span style="color:#2f6fb5;">PNG</span> ·
+        <span style="color:#000000;">WEBP</span>
+      </div>
+      <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp" multiple>
+    </div>
+    <div id="fileList" class="files"></div>
+    <div id="emptyNote" class="empty-note">لم تتم إضافة صور بعد</div>
+  </div>
+
+  <!-- إعدادات الهامش -->
+  <div class="panel">
+    <h2><span class="tag">٢</span> إعدادات الهامش</h2>
+    <div class="grid">
+      <div>
+        <label class="field">حجم الهامش (بكسل)</label>
+        <div class="row">
+          <input type="range" id="marginRange" min="0" max="300" value="10">
+          <input type="number" id="marginNumber" min="0" max="2000" value="10">
+        </div>
+      </div>
+      <div>
+        <label class="field">لون الهامش</label>
+        <div class="row">
+          <input type="color" id="marginColor" value="#ffffff">
+          <select id="colorPreset">
+            <option value="#ffffff">أبيض</option>
+            <option value="#000000">أسود</option>
+            <option value="custom">مخصّص</option>
+          </select>
+        </div>
+      </div>
+      <div>
+        <label class="field">صيغة الحفظ</label>
+        <select id="formatSelect">
+          <option value="image/png" style="color:#2f6fb5;">PNG (بدون فقد جودة)</option>
+          <option value="image/jpeg" style="color:#a8412e;">JPG (حجم أصغر)</option>
+          <option value="pdf" style="color:#8c4220;">PDF (مستند)</option>
+          <option value="ico" style="color:#3f6b4f;">ICO (أيقونة)</option>
+        </select>
+      </div>
+      <div>
+        <label class="field">جودة JPG</label>
+        <div class="row">
+          <input type="range" id="qualityRange" min="50" max="100" value="92">
+          <span class="unit" id="qualityOut">92%</span>
+        </div>
+        <div class="row" style="margin-top:10px;background:#fbf0e8;border:1px solid var(--accent);border-radius:8px;padding:8px 10px;">
+          <input type="checkbox" id="targetSizeEnable" style="width:18px;height:18px;accent-color:var(--accent);cursor:pointer;">
+          <label for="targetSizeEnable" style="font-size:12px;color:var(--accent-deep);font-weight:700;cursor:pointer;">✦ استهدف حجم ملف معيّن (KB) — JPG فقط</label>
+        </div>
+        <div class="row" id="targetSizeRow" style="margin-top:8px;opacity:.4;">
+          <input type="number" id="targetSizeKB" min="5" max="20000" value="500" style="width:90px;border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:14px;text-align:center;background:#fff;color:var(--ink);">
+          <span class="unit">كيلوبايت تقريبًا (الأبعاد تبقى كما هي)</span>
+        </div>
+      </div>
+    </div>
+
+    <div style="margin-top:16px;">
+      <label class="field">التشبع (الألوان) — من الرمادي إلى الأكثر إشباعًا</label>
+      <div class="row" style="background:#fbf0e8;border:1px solid var(--accent);border-radius:8px;padding:10px 14px;flex-wrap:wrap;">
+        <input type="range" id="saturationRange" min="0" max="200" value="100" style="flex:1;min-width:140px;">
+        <span class="unit" id="saturationOut">100%</span>
+        <button type="button" class="btn btn-ghost" id="saturationReset" style="padding:5px 12px;font-size:12px;">إعادة الضبط</button>
+      </div>
+    </div>
+
+    <div style="margin-top:16px;">
+      <label class="field">استدارة الزوايا (من خفيفة إلى بيضاوية)</label>
+      <div class="row" style="background:#fbf0e8;border:1px solid var(--accent);border-radius:8px;padding:10px 14px;flex-wrap:wrap;">
+        <input type="range" id="roundRange" min="0" max="100" value="0" style="flex:1;min-width:140px;">
+        <span class="unit" id="roundOut">0%</span>
+        <span style="width:1px;height:22px;background:var(--accent);opacity:.4;"></span>
+        <input type="checkbox" id="circleMode" style="width:18px;height:18px;accent-color:var(--accent);cursor:pointer;flex:none;">
+        <label for="circleMode" style="font-size:13px;color:var(--accent-deep);font-weight:700;cursor:pointer;white-space:nowrap;">⬤ دائرة كاملة</label>
+        <span style="width:1px;height:22px;background:var(--accent);opacity:.4;"></span>
+        <input type="checkbox" id="transparentBg" style="width:18px;height:18px;accent-color:var(--accent);cursor:pointer;flex:none;">
+        <label for="transparentBg" style="font-size:13px;color:var(--accent-deep);font-weight:700;cursor:pointer;white-space:nowrap;">✦ بلا لون (خلفية شفافة)</label>
+      </div>
+    </div>
+  </div>
+
+  <!-- تغيير حجم الصورة -->
+  <div class="panel">
+    <h2><span class="tag">٣</span> تغيير حجم الصورة (اختياري)</h2>
+    <div class="row" style="margin-bottom:14px;">
+      <input type="checkbox" id="resizeEnable" style="width:18px;height:18px;accent-color:var(--accent);cursor:pointer;">
+      <label for="resizeEnable" style="font-size:13px;color:var(--ink);font-weight:600;cursor:pointer;">تفعيل تغيير الحجم قبل إضافة الهامش</label>
+    </div>
+    <div class="grid" id="resizeFields" style="opacity:.4;">
+      <div>
+        <label class="field">العرض (بكسل)</label>
+        <input type="number" id="resizeWidth" min="1" max="10000" placeholder="مثال: 1200" style="width:100%;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:14px;background:#fff;color:var(--ink);">
+      </div>
+      <div>
+        <label class="field">الارتفاع (بكسل)</label>
+        <input type="number" id="resizeHeight" min="1" max="10000" placeholder="مثال: 800" style="width:100%;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:14px;background:#fff;color:var(--ink);">
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <input type="checkbox" id="keepAspect" checked style="width:18px;height:18px;accent-color:var(--accent);cursor:pointer;">
+        <label for="keepAspect" style="font-size:13px;color:var(--ink);font-weight:600;cursor:pointer;">الحفاظ على نسبة الأبعاد</label>
+      </div>
+    </div>
+    <div class="empty-note" style="text-align:right;padding-top:6px;">إن أدخلت قيمة واحدة فقط (عرض أو ارتفاع) مع تفعيل «الحفاظ على نسبة الأبعاد»، يتم حساب القيمة الأخرى تلقائيًا.</div>
+  </div>
+
+  <!-- إعدادات PDF -->
+  <div class="panel" id="pdfPanel" style="display:none;">
+    <h2><span class="tag">٤</span> إعدادات PDF</h2>
+    <div class="grid">
+      <div>
+        <label class="field">حجم الصفحة</label>
+        <select id="pdfPageSize">
+          <option value="auto">تلقائي (حسب الصورة)</option>
+          <option value="a4">A4</option>
+          <option value="a3">A3</option>
+          <option value="letter">Letter</option>
+        </select>
+      </div>
+      <div>
+        <label class="field">اتجاه الصفحة</label>
+        <select id="pdfOrientation">
+          <option value="auto">تلقائي (حسب الصورة)</option>
+          <option value="portrait">عمودي</option>
+          <option value="landscape">أفقي</option>
+        </select>
+      </div>
+      <div>
+        <label class="field">هامش الصفحة (مم)</label>
+        <div class="row">
+          <input type="range" id="pdfMarginRange" min="0" max="30" value="5">
+          <input type="number" id="pdfMarginNumber" min="0" max="50" value="5" style="width:64px;border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:14px;text-align:center;background:#fff;color:var(--ink);">
+          <span class="unit">مم</span>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;padding-top:20px;">
+        <input type="checkbox" id="pdfOnePage" style="width:18px;height:18px;accent-color:var(--accent);cursor:pointer;">
+        <label for="pdfOnePage" style="font-size:13px;color:var(--ink);font-weight:600;cursor:pointer;">صورة واحدة لكل صفحة</label>
+      </div>
+    </div>
+  </div>
+  <!-- إعدادات ICO -->
+  <div class="panel" id="icoPanel" style="display:none;">
+    <h2><span class="tag">٤</span> إعدادات الأيقونة ICO</h2>
+    <div style="font-size:13px;color:var(--ink-soft);margin-bottom:12px;">اختر الأحجام التي تريد تضمينها في ملف الأيقونة — يمكن تضمين أكثر من حجم في ملف ICO واحد.</div>
+    <div class="grid" style="grid-template-columns:repeat(3,1fr);gap:10px;">
+      <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;">
+        <input type="checkbox" class="ico-size" value="16" style="width:16px;height:16px;accent-color:var(--accent);"> 16×16
+      </label>
+      <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;">
+        <input type="checkbox" class="ico-size" value="32" checked style="width:16px;height:16px;accent-color:var(--accent);"> 32×32
+      </label>
+      <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;">
+        <input type="checkbox" class="ico-size" value="48" checked style="width:16px;height:16px;accent-color:var(--accent);"> 48×48
+      </label>
+      <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;">
+        <input type="checkbox" class="ico-size" value="64" style="width:16px;height:16px;accent-color:var(--accent);"> 64×64
+      </label>
+      <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;">
+        <input type="checkbox" class="ico-size" value="128" style="width:16px;height:16px;accent-color:var(--accent);"> 128×128
+      </label>
+      <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;">
+        <input type="checkbox" class="ico-size" value="256" checked style="width:16px;height:16px;accent-color:var(--accent);"> 256×256
+      </label>
+    </div>
+    <div style="margin-top:12px;background:#fbf0e8;border:1px solid var(--accent);border-radius:8px;padding:10px 14px;font-size:12px;color:var(--accent-deep);">
+      ✦ تُنشأ أيقونة ICO منفصلة لكل صورة — الخلفية الشفافة مدعومة تلقائيًا.
+    </div>
+  </div>
+  <div class="panel" id="previewPanel" style="display:none;">
+    <h2><span class="tag">٤</span> معاينة قبل التنزيل</h2>
+    <div style="font-size:12px;color:var(--ink-soft);margin-bottom:10px;">معاينة مباشرة لأول صورة بإعداداتك الحالية — تتحدّث تلقائيًا، ولا تؤثر على باقي الصور.</div>
+    <div style="display:flex;justify-content:center;align-items:center;background:repeating-conic-gradient(#e9e4d6 0% 25%, #f6f3ec 0% 50%) 0 0/20px 20px;border:1px solid var(--line);border-radius:10px;padding:14px;min-height:120px;">
+      <img id="previewImg" style="max-width:100%;max-height:380px;border-radius:4px;box-shadow:0 2px 10px rgba(0,0,0,.12);">
+    </div>
+    <div class="empty-note" id="previewMeta" style="text-align:center;padding-top:8px;"></div>
+  </div>
+
+  <!-- المعالجة -->
+  <div class="panel">
+    <h2><span class="tag">٥</span> المعالجة والتنزيل</h2>
+    <div class="actions">
+      <button class="btn btn-primary" id="processBtn">معالجة جميع الصور</button>
+      <button class="btn btn-zip" id="zipBtn" disabled>تنزيل الكل كصور (ZIP)</button>
+      <button class="btn btn-pdf" id="pdfBtn" disabled>تنزيل كـ PDF</button>
+      <button class="btn btn-ghost" id="clearBtn">مسح الكل</button>
+    </div>
+    <div class="status-line" id="statusLine">أضف صورًا للبدء.</div>
+  </div>
+
+  <footer>تتم كل المعالجة محليًا داخل متصفحك — لا اتصال بأي خادم.</footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  var state = { files: [] }; // {id,file,url,status,outBlob,outName,error}
+  var nextId = 1;
+
+  var els = {
+    drop: document.getElementById("drop"),
+    input: document.getElementById("fileInput"),
+    fileList: document.getElementById("fileList"),
+    emptyNote: document.getElementById("emptyNote"),
+    marginRange: document.getElementById("marginRange"),
+    marginNumber: document.getElementById("marginNumber"),
+    marginColor: document.getElementById("marginColor"),
+    colorPreset: document.getElementById("colorPreset"),
+    formatSelect: document.getElementById("formatSelect"),
+    qualityRange: document.getElementById("qualityRange"),
+    qualityOut: document.getElementById("qualityOut"),
+    targetSizeEnable: document.getElementById("targetSizeEnable"),
+    targetSizeRow: document.getElementById("targetSizeRow"),
+    targetSizeKB: document.getElementById("targetSizeKB"),
+    roundRange: document.getElementById("roundRange"),
+    circleMode: document.getElementById("circleMode"),
+    saturationRange: document.getElementById("saturationRange"),
+    saturationOut: document.getElementById("saturationOut"),
+    saturationReset: document.getElementById("saturationReset"),
+    roundOut: document.getElementById("roundOut"),
+    transparentBg: document.getElementById("transparentBg"),
+    resizeEnable: document.getElementById("resizeEnable"),
+    resizeFields: document.getElementById("resizeFields"),
+    resizeWidth: document.getElementById("resizeWidth"),
+    resizeHeight: document.getElementById("resizeHeight"),
+    keepAspect: document.getElementById("keepAspect"),
+    previewPanel: document.getElementById("previewPanel"),
+    previewImg: document.getElementById("previewImg"),
+    previewMeta: document.getElementById("previewMeta"),
+    processBtn: document.getElementById("processBtn"),
+    zipBtn: document.getElementById("zipBtn"),
+    pdfBtn: document.getElementById("pdfBtn"),
+    clearBtn: document.getElementById("clearBtn"),
+    statusLine: document.getElementById("statusLine")
+  };
+
+  function fmtBytes(n){
+    if(!n) return "0 KB";
+    var units=["B","KB","MB","GB"];
+    var i=0;
+    while(n>=1024 && i<units.length-1){n/=1024;i++;}
+    return n.toFixed(i?1:0)+" "+units[i];
+  }
+
+  function setStatus(text){ els.statusLine.textContent = text; }
+
+  function syncMargin(value, source){
+    var v = Math.max(0, Math.min(2000, Math.round(Number(value)||0)));
+    if(source!=="range") els.marginRange.value = Math.min(300, v);
+    if(source!=="number") els.marginNumber.value = v;
+  }
+  els.marginRange.addEventListener("input", function(){ syncMargin(els.marginRange.value, "range"); schedulePreview(); });
+  els.marginNumber.addEventListener("input", function(){ syncMargin(els.marginNumber.value, "number"); schedulePreview(); });
+
+  els.colorPreset.addEventListener("change", function(){
+    if(els.colorPreset.value !== "custom"){
+      els.marginColor.value = els.colorPreset.value;
+    }
+    schedulePreview();
+  });
+  els.marginColor.addEventListener("input", function(){
+    els.colorPreset.value = "custom";
+    schedulePreview();
+  });
+
+  els.qualityRange.addEventListener("input", function(){
+    els.qualityOut.textContent = els.qualityRange.value + "%";
+  });
+
+  els.roundRange.addEventListener("input", function(){
+    els.roundOut.textContent = els.roundRange.value + "%";
+    schedulePreview();
+  });
+
+  function syncCircleMode(){
+    var on = els.circleMode.checked;
+    els.roundRange.disabled = on;
+    els.roundRange.parentElement.style.opacity = on ? ".5" : "1";
+  }
+  els.circleMode.addEventListener("change", function(){
+    syncCircleMode();
+    schedulePreview();
+  });
+  syncCircleMode();
+
+  els.saturationRange.addEventListener("input", function(){
+    els.saturationOut.textContent = els.saturationRange.value + "%";
+    schedulePreview();
+  });
+  els.saturationReset.addEventListener("click", function(){
+    els.saturationRange.value = 100;
+    els.saturationOut.textContent = "100%";
+    schedulePreview();
+  });
+
+  function syncTransparentMode(){
+    var on = els.transparentBg.checked;
+    els.marginColor.disabled = on;
+    els.colorPreset.disabled = on;
+    els.marginColor.parentElement.style.opacity = on ? ".4" : "1";
+    if(on){
+      els.formatSelect.value = "image/png";
+    }
+    els.formatSelect.disabled = on;
+    els.formatSelect.parentElement.style.opacity = on ? ".6" : "1";
+    updateQualityVisibility();
+  }
+  els.transparentBg.addEventListener("change", function(){
+    syncTransparentMode();
+    schedulePreview();
+  });
+  syncTransparentMode();
+
+  function updateQualityVisibility(){
+    var fmt = els.formatSelect.value;
+    var needsQuality = fmt === "image/jpeg";
+    var isPdf = fmt === "pdf";
+    var isIco = fmt === "ico";
+    els.qualityRange.parentElement.parentElement.style.opacity = needsQuality ? "1" : ".4";
+    els.targetSizeEnable.disabled = !needsQuality;
+    if(!needsQuality){
+      els.targetSizeEnable.checked = false;
+      syncTargetSizeMode();
+    }
+    document.getElementById("pdfPanel").style.display = isPdf ? "block" : "none";
+    document.getElementById("icoPanel").style.display = isIco ? "block" : "none";
+  }
+  els.formatSelect.addEventListener("change", updateQualityVisibility);
+  updateQualityVisibility();
+
+  function syncTargetSizeMode(){
+    var on = els.targetSizeEnable.checked;
+    els.targetSizeRow.style.opacity = on ? "1" : ".4";
+    els.targetSizeKB.disabled = !on;
+    els.qualityRange.disabled = on;
+    els.qualityRange.parentElement.style.opacity = on ? ".4" : "1";
+  }
+  els.targetSizeEnable.addEventListener("change", function(){
+    syncTargetSizeMode();
+    schedulePreview();
+  });
+  els.targetSizeKB.addEventListener("input", schedulePreview);
+  syncTargetSizeMode();
+
+  function updateResizeVisibility(){
+    var on = els.resizeEnable.checked;
+    els.resizeFields.style.opacity = on ? "1" : ".4";
+    els.resizeWidth.disabled = !on;
+    els.resizeHeight.disabled = !on;
+    els.keepAspect.disabled = !on;
+  }
+  els.resizeEnable.addEventListener("change", function(){ updateResizeVisibility(); schedulePreview(); });
+  updateResizeVisibility();
+  els.resizeWidth.addEventListener("input", schedulePreview);
+  els.resizeHeight.addEventListener("input", schedulePreview);
+  els.keepAspect.addEventListener("change", schedulePreview);
+
+  function addFiles(fileList){
+    var arr = Array.prototype.slice.call(fileList || []);
+    var allowed = ["image/jpeg","image/png","image/webp"];
+    var added = 0;
+    arr.forEach(function(file){
+      if(allowed.indexOf(file.type) === -1) return;
+      state.files.push({
+        id: nextId++,
+        file: file,
+        url: URL.createObjectURL(file),
+        status: "queued",
+        outBlob: null,
+        outName: "",
+        error: ""
+      });
+      added++;
+    });
+    if(added) setStatus(added + " صورة أُضيفت. اضبط الإعدادات ثم اضغط «معالجة جميع الصور».");
+    renderList();
+  }
+
+  function removeFile(id){
+    var idx = state.files.findIndex(function(f){ return f.id === id; });
+    if(idx === -1) return;
+    URL.revokeObjectURL(state.files[idx].url);
+    state.files.splice(idx,1);
+    renderList();
+  }
+
+  function clearAll(){
+    state.files.forEach(function(f){ URL.revokeObjectURL(f.url); });
+    state.files = [];
+    renderList();
+    setStatus("أضف صورًا للبدء.");
+  }
+
+  function statusLabel(f){
+    if(f.status === "done") return "تمّت ✓";
+    if(f.status === "error") return "خطأ";
+    if(f.status === "working") return "تتم المعالجة…";
+    return "في الانتظار";
+  }
+
+  function renderList(){
+    els.fileList.innerHTML = "";
+    els.emptyNote.style.display = state.files.length ? "none" : "block";
+    state.files.forEach(function(f){
+      var row = document.createElement("div");
+      row.className = "file-row";
+
+      var img = document.createElement("img");
+      img.src = f.url;
+      row.appendChild(img);
+
+      var name = document.createElement("span");
+      name.className = "name";
+      name.textContent = f.file.name;
+      row.appendChild(name);
+
+      var meta = document.createElement("span");
+      meta.className = "meta";
+      meta.textContent = fmtBytes(f.file.size) + (f.outBlob ? " ← " + fmtBytes(f.outBlob.size) : "");
+      row.appendChild(meta);
+
+      var status = document.createElement("span");
+      status.className = "status " + f.status;
+      status.textContent = f.error || statusLabel(f);
+      row.appendChild(status);
+
+      var del = document.createElement("button");
+      del.className = "remove-btn";
+      del.textContent = "✕";
+      del.title = "إزالة";
+      del.addEventListener("click", function(){ removeFile(f.id); });
+      row.appendChild(del);
+
+      els.fileList.appendChild(row);
+    });
+    syncButtons();
+    schedulePreview();
+  }
+
+  function syncButtons(){
+    var doneCount = state.files.filter(function(f){ return f.status === "done"; }).length;
+    els.zipBtn.disabled = doneCount < 1;
+    els.pdfBtn.disabled = doneCount < 1;
+    els.processBtn.disabled = state.files.length === 0;
+    els.clearBtn.disabled = state.files.length === 0;
+  }
+
+  function fileToImage(file){
+    return new Promise(function(resolve, reject){
+      var img = new Image();
+      var url = URL.createObjectURL(file);
+      img.onload = function(){ URL.revokeObjectURL(url); resolve(img); };
+      img.onerror = function(){ URL.revokeObjectURL(url); reject(new Error("تعذّرت قراءة الصورة")); };
+      img.src = url;
+    });
+  }
+
+  function extForFormat(format){
+    if(format === "image/jpeg") return "jpg";
+    if(format === "pdf") return "pdf";
+    if(format === "ico") return "ico";
+    return "png";
+  }
+
+  function computeResizedDims(naturalW, naturalH){
+    if(!els.resizeEnable.checked) return { w: naturalW, h: naturalH };
+    var wantW = Number(els.resizeWidth.value) || 0;
+    var wantH = Number(els.resizeHeight.value) || 0;
+    var keep = els.keepAspect.checked;
+    var ratio = naturalW / naturalH;
+
+    if(wantW > 0 && wantH > 0){
+      if(keep){
+        // اختر الأبعاد التي تحافظ على النسبة وتناسب داخل الحدّين الأقصيين
+        var byWidth = { w: wantW, h: Math.round(wantW / ratio) };
+        var byHeight = { w: Math.round(wantH * ratio), h: wantH };
+        return (byWidth.h <= wantH) ? byWidth : byHeight;
+      }
+      return { w: wantW, h: wantH };
+    }
+    if(wantW > 0) return { w: wantW, h: keep ? Math.round(wantW / ratio) : naturalH };
+    if(wantH > 0) return { w: keep ? Math.round(wantH * ratio) : naturalW, h: wantH };
+    return { w: naturalW, h: naturalH };
+  }
+
+  function baseName(name){
+    return String(name || "image").replace(/\.[a-zA-Z0-9]+$/, "");
+  }
+
+  function roundedRectPath(ctx, x, y, w, h, rx, ry){
+    rx = Math.max(0, Math.min(rx, w / 2));
+    ry = Math.max(0, Math.min(ry, h / 2));
+    ctx.beginPath();
+    ctx.moveTo(x + rx, y);
+    ctx.lineTo(x + w - rx, y);
+    ctx.ellipse(x + w - rx, y + ry, rx, ry, 0, -Math.PI / 2, 0);
+    ctx.lineTo(x + w, y + h - ry);
+    ctx.ellipse(x + w - rx, y + h - ry, rx, ry, 0, 0, Math.PI / 2);
+    ctx.lineTo(x + rx, y + h);
+    ctx.ellipse(x + rx, y + h - ry, rx, ry, 0, Math.PI / 2, Math.PI);
+    ctx.lineTo(x, y + ry);
+    ctx.ellipse(x + rx, y + ry, rx, ry, 0, Math.PI, Math.PI * 1.5);
+    ctx.closePath();
+  }
+
+  function buildMarginCanvas(img){
+    var margin = Math.max(0, Math.min(2000, Number(els.marginNumber.value) || 0));
+    var color = els.marginColor.value || "#ffffff";
+    var roundPct = Math.max(0, Math.min(100, Number(els.roundRange.value) || 0)) / 100;
+    var circleMode = els.circleMode.checked;
+
+    var w = img.naturalWidth || img.width;
+    var h = img.naturalHeight || img.height;
+    var dims = computeResizedDims(w, h);
+    w = Math.max(1, Math.round(dims.w));
+    h = Math.max(1, Math.round(dims.h));
+
+    var canvas = document.createElement("canvas");
+    var ctx;
+
+    if(circleMode){
+      // دائرة كاملة: نقصّ الصورة لمربع من المنتصف ثم نرسمها داخل دائرة
+      var side = Math.min(w, h);
+      var nW = img.naturalWidth || img.width;
+      var nH = img.naturalHeight || img.height;
+      var srcSide = Math.min(nW, nH);
+      var sx = (nW - srcSide) / 2;
+      var sy = (nH - srcSide) / 2;
+
+      canvas.width = side + margin * 2;
+      canvas.height = side + margin * 2;
+      ctx = canvas.getContext("2d");
+      if(!els.transparentBg.checked){
+        ctx.fillStyle = color;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+      }
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(margin + side / 2, margin + side / 2, side / 2, 0, Math.PI * 2);
+      ctx.closePath();
+      ctx.clip();
+      ctx.filter = "saturate(" + (Number(els.saturationRange.value) || 100) + "%)";
+      ctx.drawImage(img, sx, sy, srcSide, srcSide, margin, margin, side, side);
+      ctx.restore();
+      return canvas;
+    }
+
+    canvas.width = w + margin * 2;
+    canvas.height = h + margin * 2;
+    ctx = canvas.getContext("2d");
+    if(!els.transparentBg.checked){
+      ctx.fillStyle = color;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
+
+    var satFilter = "saturate(" + (Number(els.saturationRange.value) || 100) + "%)";
+    if(roundPct > 0){
+      var rx = roundPct * (w / 2);
+      var ry = roundPct * (h / 2);
+      ctx.save();
+      roundedRectPath(ctx, margin, margin, w, h, rx, ry);
+      ctx.clip();
+      ctx.filter = satFilter;
+      ctx.drawImage(img, margin, margin, w, h);
+      ctx.restore();
+    } else {
+      ctx.filter = satFilter;
+      ctx.drawImage(img, margin, margin, w, h);
+      ctx.filter = "none";
+    }
+    return canvas;
+  }
+
+  function canvasToBlob(canvas, format, quality){
+    return new Promise(function(resolve, reject){
+      canvas.toBlob(function(blob){
+        if(!blob){ reject(new Error("تعذّر إنشاء الصورة")); return; }
+        resolve(blob);
+      }, format, quality);
+    });
+  }
+
+  // بحث ثنائي عن أعلى جودة JPG تُبقي حجم الملف عند الهدف المطلوب أو أقل منه
+  function blobForTargetSize(canvas, targetBytes){
+    var lo = 0.05, hi = 1.0, bestBlob = null, attempts = 8;
+
+    function step(){
+      if(attempts <= 0) return Promise.resolve(bestBlob);
+      var mid = (lo + hi) / 2;
+      return canvasToBlob(canvas, "image/jpeg", mid).then(function(blob){
+        attempts--;
+        if(blob.size <= targetBytes){
+          bestBlob = blob; // مقبول، حاول جودة أعلى
+          lo = mid;
+        } else {
+          hi = mid; // كبير جدًا، قلّل الجودة
+        }
+        return step();
+      });
+    }
+    return step().then(function(){
+      if(bestBlob) return bestBlob;
+      // لم نصل للهدف حتى بأدنى جودة: أعد أقل حجم ممكن
+      return canvasToBlob(canvas, "image/jpeg", lo);
+    });
+  }
+
+  // ---- بناء ملف ICO ----
+  function buildIcoBlob(sourceCanvas){
+    var checkboxes = Array.prototype.slice.call(document.querySelectorAll(".ico-size:checked"));
+    var sizes = checkboxes.map(function(cb){ return Number(cb.value); });
+    if(!sizes.length) sizes = [32, 48, 256];
+
+    // ارسم الصورة بكل حجم واجمع البيانات
+    var frames = sizes.map(function(size){
+      var c = document.createElement("canvas");
+      c.width = size; c.height = size;
+      var ctx = c.getContext("2d");
+      ctx.drawImage(sourceCanvas, 0, 0, size, size);
+      // استخرج RGBA خام
+      return { size: size, data: ctx.getImageData(0, 0, size, size).data };
+    });
+
+    // بناء ICO يدويًا (BMP 32bpp داخل ICO)
+    // ICO header: 6 bytes
+    // Directory entries: 16 bytes × n
+    // Image data: BMP BITMAPINFOHEADER (40 bytes) + RGBA pixels × n
+    var BMPHEADER = 40;
+    var dirOffset = 6 + frames.length * 16;
+    var offsets = [];
+    var cur = dirOffset;
+    frames.forEach(function(f){
+      offsets.push(cur);
+      // BMP header + XOR (RGBA) + AND (mask, 1bpp) padded to 4 bytes per row
+      var andRowBytes = Math.ceil(f.size / 8);
+      var andRowPadded = Math.ceil(andRowBytes / 4) * 4;
+      cur += BMPHEADER + f.size * f.size * 4 + f.size * andRowPadded;
+    });
+
+    var totalSize = cur;
+    var buf = new ArrayBuffer(totalSize);
+    var view = new DataView(buf);
+    var u8 = new Uint8Array(buf);
+
+    // ICO header
+    view.setUint16(0, 0, true);       // reserved
+    view.setUint16(2, 1, true);       // type: ICO
+    view.setUint16(4, frames.length, true);
+
+    frames.forEach(function(f, i){
+      var andRowBytes = Math.ceil(f.size / 8);
+      var andRowPadded = Math.ceil(andRowBytes / 4) * 4;
+      var imgSize = BMPHEADER + f.size * f.size * 4 + f.size * andRowPadded;
+      var de = 6 + i * 16;
+      u8[de]     = f.size >= 256 ? 0 : f.size;  // width (0 = 256)
+      u8[de + 1] = f.size >= 256 ? 0 : f.size;  // height
+      u8[de + 2] = 0;   // color count
+      u8[de + 3] = 0;   // reserved
+      view.setUint16(de + 4, 1, true);  // planes
+      view.setUint16(de + 6, 32, true); // bit count
+      view.setUint32(de + 8, imgSize, true);
+      view.setUint32(de + 12, offsets[i], true);
+
+      // BMP BITMAPINFOHEADER
+      var p = offsets[i];
+      view.setUint32(p,      BMPHEADER, true);          // biSize
+      view.setInt32 (p + 4,  f.size,    true);           // biWidth
+      view.setInt32 (p + 8,  f.size * 2, true);          // biHeight (×2 for XOR+AND)
+      view.setUint16(p + 12, 1,         true);           // biPlanes
+      view.setUint16(p + 14, 32,        true);           // biBitCount
+      view.setUint32(p + 16, 0,         true);           // biCompression
+      view.setUint32(p + 20, f.size * f.size * 4, true); // biSizeImage
+      p += BMPHEADER;
+
+      // XOR map (BGRA, bottom-up)
+      var px = f.data;
+      for(var row = f.size - 1; row >= 0; row--){
+        for(var col = 0; col < f.size; col++){
+          var src = (row * f.size + col) * 4;
+          u8[p++] = px[src + 2]; // B
+          u8[p++] = px[src + 1]; // G
+          u8[p++] = px[src];     // R
+          u8[p++] = px[src + 3]; // A
+        }
+      }
+
+      // AND mask (all zeros = fully opaque/transparent handled by alpha)
+      p += f.size * andRowPadded;
+    });
+
+    return Promise.resolve(new Blob([buf], { type: "image/x-icon" }));
+  }
+
+  function addMargin(item){
+    return fileToImage(item.file).then(function(img){
+      var format = els.formatSelect.value;
+      var imgFormat = (format === "pdf" || format === "ico") ? "image/png" : format;
+      var quality = Math.max(.5, Math.min(1, Number(els.qualityRange.value) / 100));
+      var canvas = buildMarginCanvas(img);
+
+      if(format === "image/jpeg" && els.targetSizeEnable.checked){
+        var targetBytes = Math.max(5, Number(els.targetSizeKB.value) || 500) * 1024;
+        return blobForTargetSize(canvas, targetBytes).then(function(blob){
+          return { blob: blob, name: baseName(item.file.name) + "-margin." + extForFormat(format), canvas: canvas };
+        });
+      }
+
+      if(format === "ico"){
+        return buildIcoBlob(canvas).then(function(blob){
+          return { blob: blob, name: baseName(item.file.name) + ".ico", canvas: canvas };
+        });
+      }
+
+      return canvasToBlob(canvas, imgFormat, imgFormat === "image/png" ? undefined : quality).then(function(blob){
+        return { blob: blob, name: baseName(item.file.name) + "-margin." + extForFormat(format), canvas: canvas };
+      });
+    });
+  }
+
+  // ---- معاينة مباشرة ----
+  var previewImgCache = null; // {fileId, img}
+  var previewTimer = null;
+
+  function schedulePreview(){
+    clearTimeout(previewTimer);
+    previewTimer = setTimeout(renderPreview, 80);
+  }
+
+  function renderPreview(){
+    if(!state.files.length){
+      els.previewPanel.style.display = "none";
+      return;
+    }
+    els.previewPanel.style.display = "block";
+    var first = state.files[0];
+
+    var ready = previewImgCache && previewImgCache.fileId === first.id
+      ? Promise.resolve(previewImgCache.img)
+      : fileToImage(first.file).then(function(img){
+          previewImgCache = { fileId: first.id, img: img };
+          return img;
+        });
+
+    ready.then(function(img){
+      var canvas = buildMarginCanvas(img);
+      els.previewImg.src = canvas.toDataURL("image/png");
+      els.previewMeta.textContent =
+        first.file.name + " — الناتج: " + canvas.width + "×" + canvas.height + " بكسل";
+    }).catch(function(){
+      els.previewPanel.style.display = "none";
+    });
+  }
+
+  function processAll(){
+    if(!state.files.length) return;
+    els.processBtn.disabled = true;
+    var queue = state.files.slice();
+    var i = 0;
+
+    function next(){
+      if(i >= queue.length){
+        setStatus("تمّت معالجة جميع الصور. يمكنك تنزيلها كملف ZIP.");
+        els.processBtn.disabled = false;
+        renderList();
+        return;
+      }
+      var item = queue[i];
+      item.status = "working";
+      renderList();
+      setStatus("معالجة: " + item.file.name + " (" + (i+1) + "/" + queue.length + ")");
+
+      addMargin(item).then(function(out){
+        item.outBlob = out.blob;
+        item.outName = out.name;
+        item.outCanvas = out.canvas;
+        item.status = "done";
+      }).catch(function(err){
+        item.status = "error";
+        item.error = err && err.message ? err.message : "فشلت المعالجة";
+      }).then(function(){
+        i++;
+        renderList();
+        setTimeout(next, 0);
+      });
+    }
+    next();
+  }
+
+  function loadJSZip(){
+    if(window.JSZip) return Promise.resolve();
+    return new Promise(function(resolve, reject){
+      var script = document.createElement("script");
+      script.src = "https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js";
+      script.onload = function(){ resolve(); };
+      script.onerror = function(){ reject(new Error("تعذّر تحميل مكتبة ZIP — تحقق من الاتصال بالإنترنت")); };
+      document.head.appendChild(script);
+    });
+  }
+
+  function downloadZip(){
+    var ready = state.files.filter(function(f){ return f.status === "done" && f.outBlob; });
+    if(!ready.length) return;
+    els.zipBtn.disabled = true;
+    setStatus("تحضير ملف ZIP…");
+    loadJSZip().then(function(){
+      var zip = new window.JSZip();
+      var used = {};
+      ready.forEach(function(item){
+        var name = item.outName;
+        if(used[name]){
+          used[name]++;
+          var dot = name.lastIndexOf(".");
+          name = name.slice(0, dot) + "-" + used[name] + name.slice(dot);
+        } else {
+          used[name] = 1;
+        }
+        zip.file(name, item.outBlob);
+      });
+      return zip.generateAsync({ type: "blob", compression: "STORE" });
+    }).then(function(blob){
+      var url = URL.createObjectURL(blob);
+      var link = document.createElement("a");
+      link.href = url;
+      link.download = "صور-بهوامش.zip";
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      setTimeout(function(){ URL.revokeObjectURL(url); }, 2000);
+      setStatus("تم تنزيل ملف ZIP بنجاح ✓");
+    }).catch(function(err){
+      setStatus(err && err.message ? err.message : "تعذّر إنشاء ملف ZIP");
+    }).then(function(){
+      syncButtons();
+    });
+  }
+
+  function loadJsPDF(){
+    if(window.jspdf) return Promise.resolve();
+    return new Promise(function(resolve, reject){
+      var script = document.createElement("script");
+      script.src = "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js";
+      script.onload = function(){ resolve(); };
+      script.onerror = function(){ reject(new Error("تعذّر تحميل مكتبة PDF")); };
+      document.head.appendChild(script);
+    });
+  }
+
+  function downloadPDF(){
+    var ready = state.files.filter(function(f){ return f.status === "done" && f.outCanvas; });
+    if(!ready.length) return;
+    els.pdfBtn.disabled = true;
+    setStatus("تحضير ملف PDF…");
+
+    loadJsPDF().then(function(){
+      var jsPDF = window.jspdf.jsPDF;
+      var pageSize = document.getElementById("pdfPageSize").value;
+      var orient = document.getElementById("pdfOrientation").value;
+      var marginMM = Math.max(0, Number(document.getElementById("pdfMarginNumber").value) || 5);
+      var onePage = document.getElementById("pdfOnePage").checked;
+
+      var doc = null;
+      var pageIndex = 0;
+
+      ready.forEach(function(item, idx){
+        var canvas = item.outCanvas;
+        var imgW = canvas.width;
+        var imgH = canvas.height;
+        var ratio = imgW / imgH;
+
+        // حدّد أبعاد الصفحة
+        var pxToMm = 25.4 / 96;
+        var autoW = imgW * pxToMm;
+        var autoH = imgH * pxToMm;
+
+        var useLandscape = orient === "auto" ? (imgW > imgH) : (orient === "landscape");
+        var useOrient = useLandscape ? "landscape" : "portrait";
+
+        var docOptions;
+        if(pageSize === "auto"){
+          docOptions = { orientation: useOrient, unit: "mm", format: [autoW, autoH] };
+        } else {
+          docOptions = { orientation: useOrient, unit: "mm", format: pageSize };
+        }
+
+        if(!doc || onePage){
+          if(idx === 0){
+            doc = new jsPDF(docOptions);
+          } else if(onePage){
+            doc.addPage(docOptions.format, useOrient);
+          }
+        }
+
+        // أبعاد الصفحة المتاحة
+        var pgW = doc.internal.pageSize.getWidth();
+        var pgH = doc.internal.pageSize.getHeight();
+        var availW = pgW - marginMM * 2;
+        var availH = pgH - marginMM * 2;
+
+        // اضبط الصورة لتملأ المساحة مع الحفاظ على النسبة
+        var drawW = availW;
+        var drawH = drawW / ratio;
+        if(drawH > availH){ drawH = availH; drawW = drawH * ratio; }
+
+        var x = marginMM + (availW - drawW) / 2;
+        var y = marginMM + (availH - drawH) / 2;
+
+        var imgData = canvas.toDataURL("image/jpeg", 0.92);
+        doc.addImage(imgData, "JPEG", x, y, drawW, drawH);
+      });
+
+      doc.save("صور-بهوامش.pdf");
+      setStatus("تم تنزيل ملف PDF بنجاح ✓");
+    }).catch(function(err){
+      setStatus(err && err.message ? err.message : "تعذّر إنشاء ملف PDF");
+    }).then(function(){
+      syncButtons();
+    });
+  }
+
+  els.pdfBtn.addEventListener("click", downloadPDF);
+
+  // PDF margin sync
+  document.getElementById("pdfMarginRange").addEventListener("input", function(){
+    document.getElementById("pdfMarginNumber").value = this.value;
+  });
+  document.getElementById("pdfMarginNumber").addEventListener("input", function(){
+    var v = Math.max(0, Math.min(50, Number(this.value)||0));
+    document.getElementById("pdfMarginRange").value = Math.min(30, v);
+  });
+  els.input.addEventListener("change", function(){ addFiles(els.input.files); els.input.value=""; });
+  els.drop.addEventListener("click", function(){ els.input.click(); });
+
+  ["dragenter","dragover"].forEach(function(evt){
+    els.drop.addEventListener(evt, function(e){
+      e.preventDefault();
+      els.drop.classList.add("over");
+    });
+  });
+  ["dragleave","drop"].forEach(function(evt){
+    els.drop.addEventListener(evt, function(e){
+      e.preventDefault();
+      els.drop.classList.remove("over");
+    });
+  });
+  els.drop.addEventListener("drop", function(e){
+    if(e.dataTransfer && e.dataTransfer.files) addFiles(e.dataTransfer.files);
+  });
+
+  els.processBtn.addEventListener("click", processAll);
+  els.zipBtn.addEventListener("click", downloadZip);
+  els.clearBtn.addEventListener("click", clearAll);
+
+  renderList();
+})();
+</script>
+<style>
+  body{ -webkit-user-select:none; -moz-user-select:none; -ms-user-select:none; user-select:none; }
+  input, textarea, select { -webkit-user-select:text; -moz-user-select:text; user-select:text; }
+</style>
+<script>
+(function(){
+  document.addEventListener("contextmenu", function(e){ e.preventDefault(); });
+  document.addEventListener("keydown", function(e){
+    var k = e.key;
+    if (k === "F12") { e.preventDefault(); return false; }
+    if (e.ctrlKey && e.shiftKey && (k === "I" || k === "i" || k === "J" || k === "j" || k === "C" || k === "c")) { e.preventDefault(); return false; }
+    if (e.ctrlKey && (k === "U" || k === "u")) { e.preventDefault(); return false; }
+    if (e.metaKey && e.altKey && (k === "I" || k === "i" || k === "J" || k === "j")) { e.preventDefault(); return false; }
+  });
+  document.addEventListener("selectstart", function(e){
+    var tag = e.target.tagName;
+    if (tag !== "INPUT" && tag !== "TEXTAREA") e.preventDefault();
+  });
+  document.addEventListener("copy", function(e){
+    var tag = e.target.tagName;
+    if (tag !== "INPUT" && tag !== "TEXTAREA") e.preventDefault();
+  });
+  document.addEventListener("dragstart", function(e){ e.preventDefault(); });
+})();
+</script>
+</body>
+</html>
